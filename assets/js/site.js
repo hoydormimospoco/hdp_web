@@ -1,16 +1,10 @@
 
-/* Tema guardado: MUY OSCURO comparte CSS con Oscuro y cambia el lema. */
+/* Tema guardado: claro u oscuro. */
 const themeMode=document.getElementById('theme-mode');
-const brandTagline=document.getElementById('brand-tagline');
-const veryDarkNote=document.getElementById('very-dark-note');
-const DEFAULT_TAGLINE='PEOR QUE EL DESCAMPAO, MEJOR QUE TELECINCO';
-const VERY_DARK_TAGLINE='PODCAST RIGUROSAMENTE CENSURADO POR VOX';
 function setTheme(mode){
-  if(!['light','dark','very-dark'].includes(mode))mode='light';
+  if(!['light','dark'].includes(mode))mode='light';
   document.documentElement.dataset.theme=mode;
   themeMode.value=mode;
-  brandTagline.textContent=mode==='very-dark'?VERY_DARK_TAGLINE:DEFAULT_TAGLINE;
-  veryDarkNote.hidden=mode!=='very-dark';
   document.querySelector('meta[name="theme-color"]').content=mode==='dark'?'#17191d':'#faf9f7';
   try{localStorage.setItem('hdp-theme-mode',mode)}catch(e){}
 }

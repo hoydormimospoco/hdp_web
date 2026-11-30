@@ -102,13 +102,11 @@
 .season-pill{background:#f2f0ed;color:#625e59}
 .headphones-icon{flex-shrink:0}
 
-/* v1.0.1 — Modos claro, oscuro y MUY OSCURO. Los dos últimos comparten paleta. */
+/* Modos claro y oscuro. */
 .header-actions{display:flex;align-items:center;gap:7px;margin-left:auto}
 .theme-label{font-size:11px;font-weight:800;color:var(--muted)}
 .theme-mode{max-width:151px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer}
 .theme-mode:focus-visible{outline:2px solid var(--red-dark);outline-offset:2px}
-.brand .very-dark-note{font-size:9px;letter-spacing:.15px;color:#d8b2b2;font-weight:600;text-transform:none}
-.brand .very-dark-note[hidden]{display:none}
 html[data-theme="dark"]{color-scheme:dark;--paper:#17191d;--white:#24272e;--ink:#f1f1f2;--muted:#b5b6bd;--line:#42454d;--red-dark:#ff6a6a}
 html[data-theme="dark"] header{background:#1c1e23f2}
 html[data-theme="dark"] .nav{background:transparent}
@@ -136,19 +134,16 @@ html[data-theme="dark"] .card img{background:#30333b}
 html[data-theme="dark"] .dialog .close{background:#3a3d45;color:#fff}
 html[data-theme="dark"] .hero-art{background:transparent}
 html[data-theme="dark"] .pill.season-pill{background:#3c4048;color:#e0e1e5}
-html[data-theme="very-dark"] #brand-tagline{color:#a32632}
 @media(max-width:1050px){.header-actions{margin-left:auto}.top{gap:10px}}
-@media(max-width:580px){.wrap{width:min(1180px,calc(100% - 24px))}.brand{gap:7px}.brand img{width:40px;height:40px}.brand small{font-size:7px;letter-spacing:.35px}.brand .very-dark-note{font-size:7px}.theme-label{display:none}.theme-mode{width:100px;max-width:100px;font-size:9px;padding:6px 2px}.menu-toggle{padding:7px 8px;font-size:20px}.top{gap:6px}.brand{min-width:0}.brand span{min-width:0}.brand b{font-size:10px}}
+@media(max-width:580px){.wrap{width:min(1180px,calc(100% - 24px))}.brand{gap:7px}.brand img{width:40px;height:40px}.brand small{font-size:7px;letter-spacing:.35px}.theme-label{display:none}.theme-mode{width:100px;max-width:100px;font-size:9px;padding:6px 2px}.menu-toggle{padding:7px 8px;font-size:20px}.top{gap:6px}.brand{min-width:0}.brand span{min-width:0}.brand b{font-size:10px}}
 
-/* Contraste de plataformas y colaboraciones en ambos modos oscuros. */
+/* Contraste de plataformas y colaboraciones en modo oscuro. */
 html[data-theme="dark"] #listen-links .platform-link img,
 html[data-theme="dark"] .detail-listen .platform-link img{filter:brightness(0) invert(1)}
 html[data-theme="dark"] #mas-alla .beyond-row{background:var(--white);border-color:var(--line);color:var(--ink)}
 html[data-theme="dark"] #mas-alla .beyond-row-art{background:var(--white)}
 html[data-theme="dark"] #mas-alla .beyond-row-art-logo img{background:#fff;border-radius:6px;padding:6px}
 
-.very-dark-banner{background:#e8e5df;color:#292929;text-align:center;padding:7px 12px;font-size:13px;font-weight:600;line-height:1.4}
-.very-dark-banner[hidden]{display:none}
 html[data-theme="dark"] header{background:#1c1e23}
 html[data-theme="dark"] .nav a{background:transparent;color:var(--ink)}
 html[data-theme="dark"] .nav a:hover{background:transparent;color:var(--red-dark)}
@@ -162,7 +157,7 @@ html[data-theme="dark"] .nav a:hover{background:transparent;color:var(--red-dark
   .menu-toggle{flex-shrink:0}
 }
 
-/* v1.0.1: cabecera móvil: reservar separación para ambos lemas. */
+/* v1.0.1: cabecera móvil: reservar separación para el lema. */
 @media (max-width:580px){
   .top{gap:8px}
   .brand{flex:1 1 0;min-width:0;gap:7px}
@@ -172,7 +167,6 @@ html[data-theme="dark"] .nav a:hover{background:transparent;color:var(--red-dark
   .header-actions{flex:0 0 86px;margin-left:0;min-width:0}
   #theme-mode{width:86px;max-width:86px;min-width:0}
   .menu-toggle{flex:0 0 auto}
-  html[data-theme="very-dark"] #brand-tagline{font-size:6.5px;letter-spacing:.05px;line-height:1.5}
 }
 
 /* v1.0.2 fase 1: portadas móviles completas y contacto. */
