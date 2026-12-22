@@ -110,5 +110,56 @@ class SyncTests(unittest.TestCase):
         self.assertEqual(classify("6x04 Lo mejor de Star Wars", 6)[1], "Monográficos")
 
 
+    def test_planned_season_classification(self):
+        examples = (
+            ("6x04 Plan Editorial Panini 2027 - Marvel y DC", ["Cómic"], "Plan editorial"),
+            ("6x04 Panini Marvel DC", ["Cómic"], "Plan editorial"),
+            ("6x04 - Panini DC 2027", ["Cómic"], "Plan editorial"),
+            ("6x05 - The Bear (temporadas 1-4)", ["Series"], "Monográficos"),
+            ("6x06 Especial The Legend of Zelda", ["Videojuegos"], "Monográficos"),
+            ("6x06 - La leyenda de Zelda", ["Videojuegos"], "Monográficos"),
+            ("6x07 JoJo's Bizarre Adventure", ["Cómic", "Series"], "Monográficos"),
+            ("6x07 JoJo’s Bizarre Adventure", ["Cómic", "Series"], "Monográficos"),
+            ("6x07 JOJOS BIZARRE ADVENTURE", ["Cómic", "Series"], "Monográficos"),
+            ("6x07 JoJo's", ["Cómic", "Series"], "Monográficos"),
+            ("6x08 Animal Man de Grant Morrison", ["Cómic"], "Monográficos"),
+            ("6x09 Hot Fuzz", ["Cine"], "Monográficos"),
+            ("6x09 - Arma fatal", ["Cine"], "Monográficos"),
+            ("6x09 Hot Fuzz - Arma fatal", ["Cine"], "Monográficos"),
+        )
+        for title, categories, kind in examples:
+            with self.subTest(title=title):
+                self.assertEqual(classify(title, 6), (categories, kind, False))
+        self.assertEqual(classify("6x04 Plan Editorial Panini: Animal Man", 6), (["Cómic"], "Plan editorial", False))
+        self.assertEqual(classify("6x04 Lo mejor de 2027: The Bear", 6), (["Cómic", "Cine", "Series", "Videojuegos"], "Lo mejor del año", False))
+        self.assertEqual(classify("6x04 Marvel Zombies", 6), (["Otros"], "Monográficos", True))
+        self.assertEqual(classify("6x04 Jojo Rabbit", 6), (["Otros"], "Monográficos", True))
+        self.assertEqual(classify("6x04 Panini publica Animal Man", 6), (["Cómic"], "Monográficos", False))
+
+    def test_planned_episodes_import_as_confirmed_with_search_aliases(self):
+        records = ((456, "6x04 Panini Marvel DC 2027"), (457, "6x05 The Bear"),
+                   (458, "6x06 Especial Zelda"), (459, "6x07 JoJo’s Bizarre Adventure"),
+                   (460, "6x08 Animal Man"), (461, "6x09 Arma fatal"))
+        synchronize(self.root, rss(*records))
+        result = {e["id"].split("/")[-1]: e for e in self.data()["episodes"]}
+        expected = {"456": (["Cómic"], "Plan editorial"), "457": (["Series"], "Monográficos"),
+                    "458": (["Videojuegos"], "Monográficos"), "459": (["Cómic", "Series"], "Monográficos"),
+                    "460": (["Cómic"], "Monográficos"), "461": (["Cine"], "Monográficos")}
+        for identifier, (categories, kind) in expected.items():
+            e = result[identifier]
+            self.assertEqual(e["categories"], categories)
+            self.assertEqual(e["category"], categories[0])
+            self.assertEqual(e["programType"], kind)
+            self.assertNotIn("classificationPending", e)
+            self.assertTrue(e["slug"])
+        self.assertIn("The Legend of Zelda", result["458"]["searchKeywords"])
+        self.assertIn("anime", result["459"]["searchKeywords"])
+        self.assertIn("Hot Fuzz", result["461"]["searchKeywords"])
+        self.assertEqual(result["123"], self.old)
+        before = self.catalogue.read_bytes()
+        synchronize(self.root, rss(*records))
+        self.assertEqual(before, self.catalogue.read_bytes())
+
+
 if __name__ == "__main__":
     unittest.main()

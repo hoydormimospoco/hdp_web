@@ -14,6 +14,8 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 import xml.etree.ElementTree as ET
 
+from episode_urls import assign_slug, validate_slugs
+
 FEED_URL = "https://feeds.ivoox.com/feed_fg_f11530283_filtro_1.xml"
 PODCAST_ID = "11530283"
 SPOTIFY_SHOW = "https://open.spotify.com/show/2UxggItJ39KHwQRCY6PCFi"
@@ -35,11 +37,47 @@ def normalized(value):
                    if not unicodedata.combining(c))
 
 
+# Editorial decisions for the remaining programmes of season 6. These are
+# title aliases, not matches to mentions inside unrelated RSS descriptions.
+PLANNED_WORKS = (
+    (r"\bthe bear\b", ("Series",), ("The Bear",)),
+    (r"\bzelda\b", ("Videojuegos",), ("Zelda", "The Legend of Zelda", "La leyenda de Zelda")),
+    (r"\bjo\s*jo(?:s|\s+s)?\s+bizarre\s+adventures?\b", ("Cómic", "Series"), ("JoJo", "JoJo's Bizarre Adventure", "Jojos Bizarre Adventure", "manga", "anime")),
+    (r"\banimal man\b", ("Cómic",), ("Animal Man",)),
+    (r"\b(?:hot fuzz|arma fatal)\b", ("Cine",), ("Hot Fuzz", "Arma fatal")),
+)
+
+
+def planned_work(title, season):
+    """Apply known editorial decisions only to the current programme format."""
+    if season is not None and season < 4:
+        return None
+    key = title_key(title)
+    # JoJo may appear as a short title, but never confuse it with Jojo Rabbit.
+    short = re.sub(r"^\s*\d+\s*x\s*\d+\s*", "", key).strip()
+    for pattern, categories, keywords in PLANNED_WORKS:
+        if re.search(pattern, key) or ("JoJo" in keywords and short in {"jojo", "jojos", "jojo s"}):
+            return list(categories), list(keywords)
+    return None
+
+
+def short_editorial_title(title, season):
+    """Recognise short Panini planning titles without confusing Marvel/DC works."""
+    if season != 6:
+        return False
+    key = re.sub(r"^\s*(?:hdp\s+(?:special\s+)?)?\d+\s*x\s*\d+\s*[-–—:.,]*\s*", "", normalized(title))
+    words = set(re.findall(r"[a-z0-9]+", key))
+    qualifiers = {"marvel", "dc", "plan", "planes", "catalogo", "catalogos", "avance"}
+    allowed = qualifiers | {"panini", "comic", "comics", "y", "e", "de", "del", "para", "el", "la", "los", "las", "editorial", "editoriales", "hdp", "special", "especial"}
+    years = {w for w in words if re.fullmatch(r"20\d{2}", w)}
+    return "panini" in words and bool(words & qualifiers or years) and words <= allowed | years
+
+
 def classify(title, season):
     """Only apply rules that the podcast's current format supports."""
     s = normalized(title)
     categories = [name for name, pattern in MEDIA if re.search(pattern, s)]
-    if re.search(r"\b(?:plan(?:es)? editorial(?:es)?|catalogos? editorial(?:es)?)\b", s):
+    if re.search(r"\b(?:plan(?:es)? editorial(?:es)?|catalogos? editorial(?:es)?)\b", s) or short_editorial_title(title, season):
         return ["Cómic"], "Plan editorial", False
     if re.search(r"\b(?:lo mejor(?: y lo peor)? (?:de(?:l)? )?(?:20\d{2}|ano)\b|pulsiones anuales)", s):
         return categories or ["Cómic", "Cine", "Series", "Videojuegos"], "Lo mejor del año", False
@@ -47,6 +85,9 @@ def classify(title, season):
         return ["Otros"], "Magazine", False
     if re.search(r"\b(?:tu vicio a juicio|entrevista)\b", s):
         return ["Otros"], "Entrevistas", False
+    known = planned_work(title, season)
+    if known is not None:
+        return known[0], "Monográficos", False
     # iVoox doesn't carry our custom categories. Do not guess from mentions in
     # descriptions: mark uncertain episodes for a later editorial review.
     return categories or ["Otros"], "Monográficos" if season is not None and season >= 4 else "Tertulias", True
@@ -93,6 +134,7 @@ def parse_item(item, channel_image):
     if not https_url(image):
         image = channel_image if https_url(channel_image) else "assets/logo-hdp.jpg"
     categories, program_type, review = classify(title, season)
+    known = planned_work(title, season) if program_type == "Monográficos" and not review else None
     episode = {
         "id": identifier,
         "title": title,
@@ -108,7 +150,7 @@ def parse_item(item, channel_image):
         "youtube": None,
         "historicalSection": None,
         "programType": program_type,
-        "searchKeywords": [],
+        "searchKeywords": known[1] if known else [],
         "importedFromFeed": True,
     }
     if review:
@@ -253,6 +295,7 @@ def validate_catalogue(data):
         date = datetime.fromisoformat(episode["date"])
         if date.tzinfo is None:
             raise ValueError(f"Fecha existente sin zona horaria: {identifier}")
+    validate_slugs(episodes)
     return seen
 
 
@@ -276,6 +319,9 @@ def synchronize(root, raw=None, *, spotify_page=None, youtube_feed=None, online=
     if raw is not None:
         incoming = {episode["id"]: episode for episode in parse_feed(raw)}
         additions = [episode for episode in incoming.values() if episode["id"] not in seen]
+        used_slugs = validate_slugs(data["episodes"])
+        for episode in additions:
+            assign_slug(episode, used_slugs)
         # Only feed-managed metadata may be refreshed on subsequent imports.
         # Editorial categories, keywords, verified links and legacy records
         # remain untouched, even if a description changes upstream.

@@ -52,6 +52,8 @@ jobs:
       - name: Sincronizar respaldo en cambios manuales
         if: github.event_name == 'push'
         run: python3 scripts/sync_feed.py --local-only
+      - name: Generar y validar las páginas permanentes antes de integrar cambios
+        run: python3 scripts/build_site.py --output "$RUNNER_TEMP/hdp-site"
       - name: Crear rama temporal, validar, integrar y reservar tag
         run: python3 scripts/manage_episode_release.py commit
       - name: Comprobar si la revisión ya está publicada
@@ -81,12 +83,9 @@ jobs:
       - name: Configurar GitHub Pages
         if: steps.revision.outputs.publicar == 'true'
         uses: actions/configure-pages@v5
-      - name: Preparar solo los archivos de la web
+      - name: Añadir revisión al artefacto validado
         if: steps.revision.outputs.publicar == 'true'
-        run: |
-          mkdir -p "$RUNNER_TEMP/hdp-site"
-          cp -a index.html CNAME LICENSE episodes.json config.json assets data secreto "$RUNNER_TEMP/hdp-site/"
-          cp "$RUNNER_TEMP/hdp-revision.txt" "$RUNNER_TEMP/hdp-site/"
+        run: cp "$RUNNER_TEMP/hdp-revision.txt" "$RUNNER_TEMP/hdp-site/"
       - name: Subir artefacto de Pages
         if: steps.revision.outputs.publicar == 'true'
         uses: actions/upload-pages-artifact@v4
