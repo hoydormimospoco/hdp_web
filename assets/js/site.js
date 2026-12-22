@@ -62,5 +62,78 @@ function archiveOrder(pool){return [...pool].sort((a,b)=>(archiveTypeOrder.get(a
 function archiveResults(pool,raw,hasFilters){const category=categoryAliases.get(searchNormalize(raw));if(category)return archiveOrder(pool.filter(e=>effectiveCategories(e).includes(category)));if(!searchTokens(raw).length)return hasFilters?archiveOrder(pool):pool;return searchEpisodes(pool,raw)}
 function searchEpisodes(pool,raw){const q=searchNormalize(raw),tokens=searchTokens(raw);if(!tokens.length)return pool;const section=sectionAliases.get(q);if(section)return pool.filter(e=>section==='Lo mejor del año'?e.programType===section:e.historicalSection===section);const ranked=pool.filter(e=>!isFallback(e)).map(e=>searchRank(e,tokens,q)).filter(Boolean).sort((a,b)=>a.tier-b.tier||Number(b.e.season)-Number(a.e.season)||String(b.e.date).localeCompare(String(a.e.date))||b.score-a.score);if(ranked.length)return ranked.map(x=>x.e);return archiveOrder(pool.filter(e=>isFallback(e)&&searchMatch(tokens,[e.title,e.description].join(' '))))}
 function renderCards(){const cat=$('category').value,typ=$('program-type').value,season=$('season').value;const pool=episodes.filter(e=>(!cat||effectiveCategories(e).includes(cat))&&(!typ||e.programType===typ)&&(!season||String(e.season)===season));filtered=archiveResults(pool,$('search').value,Boolean(cat||typ||season));const total=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));page=Math.min(page,total);$('count').textContent=`${filtered.length} de ${episodes.length} programas`;$('page').textContent=`Página ${page} de ${total}`;$('prev').disabled=page<=1;$('next').disabled=page>=total;$('empty').hidden=filtered.length>0;$('cards').innerHTML=filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE).map(e=>`<article class="card"><button type="button" class="episode-image-button" data-open="${esc(e.id)}" aria-label="Ver ficha de ${esc(e.title)}"><img loading="lazy" src="${esc(e.image)}" alt="Portada de ${esc(e.title)}"></button><div class="info">${episodeTags(e)}<h3>${esc(e.title)}</h3><div class="bottom"><span class="meta">${dateLabel(e.date)}</span><button class="text-link" data-open="${esc(e.id)}">Ver ficha</button></div></div></article>`).join('')}
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-open]');if(b)showDetail(episodes.find(e=>e.id===b.dataset.open))});$('shuffle').addEventListener('click',recommendAnother);$('close').onclick=()=>$('details').close();$('details').addEventListener('click',e=>{if(e.target===$('details'))$('details').close()});for(const id of ['search','category','program-type','season'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=1;renderCards()});$('prev').onclick=()=>{if(page>1){page--;renderCards();$('programas').scrollIntoView()}};$('next').onclick=()=>{if(page*PAGE_SIZE<filtered.length){page++;renderCards();$('programas').scrollIntoView()}};
-(async()=>{try{const local=location.protocol==='file:';const fallback=window.HDP_LOCAL_DATA;const load=async(path,key)=>{if(local)return fallback[key];try{const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const value=await r.json();if(key==='episodes'&&value.searchRevision!=='1.0.3')throw Error('Revisión de catálogo incompatible');return value}catch(err){console.warn('Se utiliza el catálogo local de respaldo:',path,err);return fallback[key]}};const [data,settings]=await Promise.all([load('episodes.json?v=103','episodes'),load('config.json','config')]);if(data.searchRevision!=='1.0.3')throw Error('Catálogo desactualizado: recarga la página.');episodes=data.episodes||[];config=settings;const seasons=[...new Set(episodes.map(e=>e.season).filter(Number.isInteger))].sort((a,b)=>b-a);for(const s of seasons){const o=document.createElement('option');o.value=s;o.textContent='Temporada '+s;$('season').append(o)};$('listen-links').innerHTML=platforms(null).map(([name,url])=>platformLink(name,url,'Escuchar HdP en '+name)).join('');$('social-links').innerHTML=Object.entries(config.social||{}).filter(([name])=>name==='X'||name==='Bluesky').map(([name,url])=>socialIconLink(name,url)).join('');renderFeatures();renderCards()}catch(e){$('latest').textContent='No se ha podido cargar el catálogo. Abre la web desde un servidor HTTP o GitHub Pages.';$('recommended').textContent='Catálogo no disponible.';$('cards').textContent=e.message;console.error(e)}})();
+document.addEventListener('click',ev=>{const b=ev.target.closest('[data-open]');if(b)showDetail(episodes.find(e=>e.id===b.dataset.open))});$('shuffle').addEventListener('click',recommendAnother);$('close').onclick=()=>$('details').close();$('details').addEventListener('click',e=>{if(e.target===$('details'))$('details').close()});for(const id of ['search','category','program-type','season'])$(id).addEventListener(id==='search'?'input':'change',()=>{page=1;renderCards()});$('prev').onclick=()=>{if(page>1){page--;renderCards();$('archivo-de-programas').scrollIntoView({block:'start',behavior:'auto'})}};$('next').onclick=()=>{if(page*PAGE_SIZE<filtered.length){page++;renderCards();$('archivo-de-programas').scrollIntoView({block:'start',behavior:'auto'})}};
+const catalogueReady=(async()=>{try{const local=location.protocol==='file:';const fallback=window.HDP_LOCAL_DATA;const load=async(path,key)=>{if(local)return fallback[key];const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),10000);try{const r=await fetch(path,{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('HTTP '+r.status);const value=await r.json();if(key==='episodes'&&value.searchRevision!=='1.0.3')throw Error('Revisión de catálogo incompatible');return value}catch(err){console.warn('Se utiliza el catálogo local de respaldo:',path,err);return fallback[key]}finally{clearTimeout(timeout)}};const [data,settings]=await Promise.all([load('episodes.json?v=103','episodes'),load('config.json','config')]);if(data.searchRevision!=='1.0.3')throw Error('Catálogo desactualizado: recarga la página.');episodes=data.episodes||[];config=settings;const seasons=[...new Set(episodes.map(e=>e.season).filter(Number.isInteger))].sort((a,b)=>b-a);for(const s of seasons){const o=document.createElement('option');o.value=s;o.textContent='Temporada '+s;$('season').append(o)};$('listen-links').innerHTML=platforms(null).map(([name,url])=>platformLink(name,url,'Escuchar HdP en '+name)).join('');$('social-links').innerHTML=Object.entries(config.social||{}).filter(([name])=>name==='X'||name==='Bluesky').map(([name,url])=>socialIconLink(name,url)).join('');renderFeatures();renderCards()}catch(e){$('latest').textContent='No se ha podido cargar el catálogo. Abre la web desde un servidor HTTP o GitHub Pages.';$('recommended').textContent='Catálogo no disponible.';$('cards').textContent=e.message;console.error(e)}})();
+
+/* Navegación interna: anclas estables incluso con el catálogo dinámico. */
+const navigationAliases=Object.freeze({
+  'programas':'archivo-de-programas',
+  'escuchar':'donde-escuchar-el-podcast',
+  'mas-alla':'universo-expandido',
+  'ultimo':'ultima-publicacion',
+  'recomendacion':'descubre-el-podcast'
+});
+const navigationIds=new Set([
+  'inicio','ultima-publicacion','descubre-el-podcast',
+  'archivo-de-programas','donde-escuchar-el-podcast','universo-expandido','contacto'
+]);
+function navigationTarget(hash){
+  const raw=String(hash||'').replace(/^#/,'')||'inicio';
+  const id=Object.prototype.hasOwnProperty.call(navigationAliases,raw)?navigationAliases[raw]:raw;
+  return navigationIds.has(id)?id:null;
+}
+let navigationSequence=0;
+function updateSectionURL(id,mode){
+  if(mode==='none')return;
+  try{
+    const url=new URL(location.href);
+    url.hash=id==='inicio'?'':id;
+    if(url.href!==location.href){
+      if(mode==='replace')history.replaceState(history.state,'',url.href);
+      else history.pushState(null,'',url.href);
+    }
+  }catch(error){ /* El salto sigue funcionando en modo local. */ }
+}
+const nextLayout=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+async function goToSection(hash,mode='push'){
+  const id=navigationTarget(hash);
+  if(!id)return;
+  const target=$(id);
+  if(!target)return;
+  const sequence=++navigationSequence;
+  updateSectionURL(id,mode);
+  // Inicio no depende del catálogo; vuelve arriba de inmediato.
+  if(id==='inicio'){window.scrollTo({top:0,left:0,behavior:'auto'});return;}
+  // Al recuperar o añadir tarjetas, cambia la altura de todas las secciones
+  // posteriores. Esperar al catálogo evita aterrizar en una tarjeta del archivo.
+  await catalogueReady;
+  if(sequence!==navigationSequence)return;
+  if(document.fonts?.status==='loading'){
+    let timeout;
+    try{
+      await Promise.race([document.fonts.ready,new Promise(resolve=>{timeout=setTimeout(resolve,1500)})]);
+    }catch(error){ /* Una fuente fallida no debe impedir navegar. */ }finally{clearTimeout(timeout)}
+  }
+  await nextLayout();
+  if(sequence!==navigationSequence)return;
+  target.scrollIntoView({block:'start',behavior:'auto'});
+}
+document.addEventListener('click',event=>{
+  if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const anchor=event.target.closest('a[href^="#"]');
+  if(!anchor||anchor.target&&anchor.target!=='_self'||anchor.hasAttribute('download'))return;
+  const hash=anchor.getAttribute('href');
+  if(!navigationTarget(hash))return;
+  event.preventDefault();
+  goToSection(hash);
+});
+window.addEventListener('popstate',()=>goToSection(location.hash,'replace'));
+window.addEventListener('hashchange',()=>goToSection(location.hash,'replace'));
+// Una recarga entra en la portada. Un enlace compartido con ancla, en cambio,
+// lleva a su sección una vez lista la página.
+const initialNavigation=window.HDP_NAVIGATION_BOOT||{reload:false,hash:location.hash};
+// Si se pulsó un enlace mientras se descargaban los scripts, tiene prioridad
+// sobre el destino capturado al entrar.
+if(location.hash&&navigationTarget(location.hash))goToSection(location.hash,'replace');
+else if(initialNavigation.reload)goToSection('','replace');
+else if(initialNavigation.hash)goToSection(initialNavigation.hash,'replace');
