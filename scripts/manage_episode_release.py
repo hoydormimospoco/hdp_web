@@ -106,6 +106,7 @@ def release_notes(episodes):
             lines.append("  - Clasificación provisional, pendiente de revisión.")
     lines += ["", "- Actualizado el archivo de programas y el expositor de la última publicación.",
               "- El último episodio permanece excluido del recomendador aleatorio.",
+              "- Generadas las páginas permanentes de los episodios y actualizado el sitemap.",
               "", "Publicación automática a partir del RSS de iVoox."]
     return "\n".join(lines) + "\n"
 
