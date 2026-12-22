@@ -31,16 +31,19 @@ jobs:
   preparar:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     permissions:
       contents: write
       pages: read
     outputs:
       publicar: ${{ steps.revision.outputs.publicar }}
+      sha: ${{ steps.revision.outputs.sha }}
+      releases: ${{ steps.revision.outputs.releases }}
     steps:
       - uses: actions/checkout@v6
         with:
           ref: main
+          fetch-depth: 0
       - name: Probar sincronizador
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
       - name: Actualizar RSS y enlaces
@@ -49,24 +52,23 @@ jobs:
       - name: Sincronizar respaldo en cambios manuales
         if: github.event_name == 'push'
         run: python3 scripts/sync_feed.py --local-only
-      - name: Guardar cambios reales en el catálogo
-        run: |
-          git add -- episodes.json data/catalogo-local.js
-          if git diff --cached --quiet; then
-            echo "Catálogo sin cambios."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Actualizar catálogo de HdP"
-            git push origin HEAD:main
-          fi
+      - name: Crear rama temporal, validar, integrar y reservar tag
+        run: python3 scripts/manage_episode_release.py commit
       - name: Comprobar si la revisión ya está publicada
         id: revision
         env:
           EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git rev-parse HEAD > "$RUNNER_TEMP/hdp-revision.txt"
-          if [ "$EVENT" = "schedule" ] &&
+          echo "sha=$(cat "$RUNNER_TEMP/hdp-revision.txt")" >> "$GITHUB_OUTPUT"
+          # If a release was interrupted, deploy/retry even when the RSS is unchanged.
+          if ! pending=$(python3 scripts/manage_episode_release.py pending); then
+            echo "::warning::No se pudo consultar el estado de las releases. Se reintentará tras publicar."
+            pending=true
+          fi
+          echo "releases=$pending" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = "schedule" ] && [ "$pending" = "false" ] &&
              curl --fail --silent --show-error --location --max-time 15 \
                "https://www.hoydormimospoco.com/hdp-revision.txt?run=$GITHUB_RUN_ID" \
                --output "$RUNNER_TEMP/hdp-publicada.txt" &&
@@ -95,8 +97,9 @@ jobs:
     needs: preparar
     if: needs.preparar.outputs.publicar == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
+      contents: write
       pages: write
       id-token: write
     environment:
@@ -106,3 +109,16 @@ jobs:
       - name: Publicar web en GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Obtener la revisión exacta desplegada
+        if: needs.preparar.outputs.releases == 'true'
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.preparar.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publicar releases de los episodios desplegados
+        if: needs.preparar.outputs.releases == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEPLOYED_SHA: ${{ needs.preparar.outputs.sha }}
+        run: python3 scripts/manage_episode_release.py release --revision "$DEPLOYED_SHA"
