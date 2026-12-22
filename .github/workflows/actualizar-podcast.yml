@@ -1,0 +1,108 @@
+name: HdP - Actualizar podcast y publicar web
+
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'origin/feature/**'
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One writer/deployer at a time; a new run always checks out the latest main.
+concurrency:
+  group: hdp-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validar:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Probar sincronizador sin modificar la rama
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
+  preparar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pages: read
+    outputs:
+      publicar: ${{ steps.revision.outputs.publicar }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Probar sincronizador
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Actualizar RSS y enlaces
+        if: github.event_name != 'push'
+        run: python3 scripts/sync_feed.py
+      - name: Sincronizar respaldo en cambios manuales
+        if: github.event_name == 'push'
+        run: python3 scripts/sync_feed.py --local-only
+      - name: Guardar cambios reales en el catálogo
+        run: |
+          git add -- episodes.json data/catalogo-local.js
+          if git diff --cached --quiet; then
+            echo "Catálogo sin cambios."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Actualizar catálogo de HdP"
+            git push origin HEAD:main
+          fi
+      - name: Comprobar si la revisión ya está publicada
+        id: revision
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          git rev-parse HEAD > "$RUNNER_TEMP/hdp-revision.txt"
+          if [ "$EVENT" = "schedule" ] &&
+             curl --fail --silent --show-error --location --max-time 15 \
+               "https://www.hoydormimospoco.com/hdp-revision.txt?run=$GITHUB_RUN_ID" \
+               --output "$RUNNER_TEMP/hdp-publicada.txt" &&
+             cmp -s "$RUNNER_TEMP/hdp-revision.txt" "$RUNNER_TEMP/hdp-publicada.txt"; then
+            echo "publicar=false" >> "$GITHUB_OUTPUT"
+            echo "La web ya está actualizada."
+          else
+            echo "publicar=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Configurar GitHub Pages
+        if: steps.revision.outputs.publicar == 'true'
+        uses: actions/configure-pages@v5
+      - name: Preparar solo los archivos de la web
+        if: steps.revision.outputs.publicar == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/hdp-site"
+          cp -a index.html CNAME LICENSE episodes.json config.json assets data secreto "$RUNNER_TEMP/hdp-site/"
+          cp "$RUNNER_TEMP/hdp-revision.txt" "$RUNNER_TEMP/hdp-site/"
+      - name: Subir artefacto de Pages
+        if: steps.revision.outputs.publicar == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/hdp-site
+
+  publicar:
+    needs: preparar
+    if: needs.preparar.outputs.publicar == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar web en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

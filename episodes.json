@@ -1,7 +1,30 @@
 {
-  "updated": "2026-11-23T13:13:52.045839+00:00",
-  "source": "instantánea incluida",
+  "updated": "2026-12-22T08:16:58.243236+00:00",
+  "source": "https://feeds.ivoox.com/feed_fg_f11530283_filtro_1.xml",
   "episodes": [
+    {
+      "id": "https://www.ivoox.com/185697962",
+      "title": "6x03 - Lo Mejor De 2026",
+      "description": "Si estás leyendo esto, Lo Mejor de 2026 ¡eres TÚ!\n\nY después de este peloteo desvergonzado, vamos a lo mollar, a comentar cuáles son, desde nuestro nada humilde punto de vista, los mejores productos de 2026.\n\nDesde el movido mundo de los videojuegos, al exclusivo sector del cómic, a las tierras de las plataformas y sus series, y por supuesto, la gran y renaciente industria del cine en gran pantalla.\n\nUnas cuantas grandes alegrías, y también algún tremendo bluff que nos hemos comido, porque no puede haber arena sin cal, ni cal sin arena.\n\nMiramos hacia atrás y nos divertimos por el camino, al estilo HdP.\n\nFelices Fiestas, Feliz Navidad, y nos escuchamos en 2027.\n\nAdemás podéis seguirnos y vernos:\n\nEn Twitter o X si os mola el Lado Oscuro\n\nhttps://tr.ee/ESZ4LNe618\n\nEn Bluesky si sois seres de Luz\n\nhttps://tr.ee/MPkz0GtvvI\n\nEn nuestra novedosa y sexy web\n\nhttps://www.hoydormimospoco.com/",
+      "date": "2026-12-22T06:30:00+00:00",
+      "season": 6,
+      "duration": "02:57:19",
+      "image": "https://static-1.ivoox.com/audios/6/f/5/5/6f558202f7887466a0343654cf23a6d2_XXL.jpg",
+      "categories": [
+        "Cómic",
+        "Cine",
+        "Series",
+        "Videojuegos"
+      ],
+      "category": "Cómic",
+      "ivoox": "https://www.ivoox.com/6x03-lo-mejor-de-2026-audios-mp3_rf_185697962_1.html",
+      "spotify": "https://open.spotify.com/episode/2uIbMa2p6W0xQ3gQ11KisM",
+      "youtube": null,
+      "historicalSection": null,
+      "programType": "Lo mejor del año",
+      "searchKeywords": [],
+      "importedFromFeed": true
+    },
     {
       "id": "https://www.ivoox.com/182956021",
       "title": "6x02 Evil Dead - La Saga Original",
