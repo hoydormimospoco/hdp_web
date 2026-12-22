@@ -181,3 +181,7 @@ html[data-theme="dark"] .nav a:hover{background:transparent;color:var(--red-dark
  html[data-theme="dark"] .feature .episode-image-button img,html[data-theme="dark"] .card .episode-image-button img{display:block;width:100%;height:auto;max-height:none;aspect-ratio:auto;object-fit:contain;background:transparent}
  html[data-theme="dark"] .feature .episode-image-button{background:transparent}
 }
+
+/* Varias plataformas para una colaboración, sin alterar las tarjetas existentes. */
+#mas-alla .beyond-row-actions{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-top:auto;max-width:100%}
+#mas-alla .beyond-row-actions .beyond-row-action{margin-top:0}
